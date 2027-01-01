@@ -5,7 +5,7 @@
 ## 構成
 - `index.js` : スケジュール関数のエントリポイント
   - `findMnemonic` : 毎日 00:00 JST 実行
-  - `generatePoem` : 毎日 07:00 JST 実行
+  - `generatePoem` : 毎日 07:00 JST 実行。X への投稿のみ4日に1回（2023-11-01 からの経過日数が4で割り切れる日。間隔は `X_POST_INTERVAL_DAYS`）
 - `preview.js` : 本番に書き込まず、生成 PNG のみローカルに出力する確認スクリプト
 - `fonts/ipaexm.ttf` + `fonts.conf` : SVG → PNG 変換時に使う IPAex 明朝フォント
 

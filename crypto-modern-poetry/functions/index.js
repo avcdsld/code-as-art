@@ -9,6 +9,18 @@ const { genSvg, svgToPng } = require('./image');
 const twitter = require('./twitter');
 const bsky = require('./bsky');
 
+// Post to X only once every N days, counted in JST from the first day of the
+// work (2023-11-01). Bluesky and the on-chain record stay daily.
+const X_POST_INTERVAL_DAYS = 4;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
+const START_DAY = Date.UTC(2023, 10, 1) / DAY_MS;
+
+function isXPostDay(now = Date.now()) {
+    const today = Math.floor((now + JST_OFFSET_MS) / DAY_MS);
+    return (today - START_DAY) % X_POST_INTERVAL_DAYS === 0;
+}
+
 exports.findMnemonic = onSchedule({
     schedule: 'every day 00:00',
     timeZone: 'Asia/Tokyo',
@@ -46,11 +58,15 @@ exports.generatePoem = onSchedule({
         // Isolate the Twitter/X post: since X moved to pay-per-use billing, a
         // depleted-credits 402 (or any other X failure) must not take down the
         // rest of the pipeline (Bluesky + on-chain writePoem). Log and continue.
-        try {
-            await twitter.postTweetWithPng({ png, words });
-            logger.info('tweet done');
-        } catch (e) {
-            logger.error('tweet failed (continuing):', e);
+        if (isXPostDay()) {
+            try {
+                await twitter.postTweetWithPng({ png, words });
+                logger.info('tweet done');
+            } catch (e) {
+                logger.error('tweet failed (continuing):', e);
+            }
+        } else {
+            logger.info('tweet skipped (not an X post day)');
         }
 
         await bsky.postTweetWithPng({ png, words, poem });

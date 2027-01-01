@@ -23,7 +23,8 @@ exports.genPoem = async ({ words }) => {
         // model: 'o3', // 2025/05/03 - 2025/08/13
         // model: 'gpt-5', // 2025/08/14 - 2026/06/06
         // model: 'gpt-5.5', // 2026/06/07 - 2026/09/20
-        model: 'gpt-6-astra', // 2026/09/20 -
+        // model: 'gpt-6-astra', // 2026/09/20 - 2027/01/01
+        model: 'gpt-6.3-astra', // 2027/01/02 -
     }, {
         timeout: 60 * 1000,
     });
