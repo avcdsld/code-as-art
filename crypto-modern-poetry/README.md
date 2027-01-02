@@ -44,3 +44,48 @@ flow-c1 migrate stage MnemonicPoetry --network=mainnet
 flow-c1 migrate is-staged MnemonicPoetry --network=mainnet
 flow-c1 migrate is-validated MnemonicPoetry --network=mainnet
 ```
+
+#### FLOW の補充（Flow EVM → Cadence アカウント）
+
+Flow EVM 上の FLOW を、手数料の支払い元アカウント（Cadence 側）へ送る手順です。[withdraw_from_evm_and_send.cdc](./contracts/cadence/transactions/withdraw_from_evm_and_send.cdc) は、署名者の COA（Cadence アカウントが管理する EVM アドレス）から FLOW を引き出し、指定した Cadence アカウントに送ります。
+
+| アカウント | アドレス |
+|---|---|
+| 署名者（ニーモニックの詩の支払い元） | `0x1717d6b5ee65530a` |
+| 署名者の COA（EVM 側の入金先） | `0x0000000000000000000000025cee1a542f39d283` |
+| code-poetry の支払い元 | `0x2ff554854640b4f5` |
+
+1. MetaMask などから、**Flow EVM Mainnet**（chain ID `747`、RPC `https://mainnet.evm.nodes.onflow.org`）で COA に FLOW を送る。他のチェーンから送ると失われるので注意。初回は少額で試す。
+
+2. COA に届いた残高を確認する（引き出せる最大額が、小数点以下 8 桁で表示される）。
+
+   ```sh
+   curl -s -H 'content-type: application/json' \
+     -d '{"jsonrpc":"2.0","id":1,"method":"eth_getBalance","params":["0x0000000000000000000000025cee1a542f39d283","latest"]}' \
+     https://mainnet.evm.nodes.onflow.org \
+     | python3 -c 'import sys,json; n=int(json.load(sys.stdin)["result"],16)//10**10; print(f"{n//10**8}.{n%10**8:08d}")'
+   ```
+
+3. 署名者の秘密鍵をコピーし、`contracts/mainnet-account.key` に保存する（`.gitignore` 対象。末尾に改行が入るとエラーになる）。
+
+   ```sh
+   cd contracts
+   pbpaste | tr -d '\n' > mainnet-account.key
+   ```
+
+4. 引き出して送る。引数は金額（`10.0` のように小数点が必要）と送り先。
+
+   ```sh
+   flow transactions send ./cadence/transactions/withdraw_from_evm_and_send.cdc 10.0 0x2ff554854640b4f5 --signer mainnet-account --network mainnet
+   ```
+
+   ニーモニックの詩の支払い元に補充する場合は、送り先を `0x1717d6b5ee65530a` にする。
+
+5. 残高を確認し、鍵ファイルを消す。
+
+   ```sh
+   flow accounts get 0x2ff554854640b4f5 --network mainnet
+   rm mainnet-account.key
+   ```
+
+消費量の目安（2027年1月時点）: ニーモニックの詩は 1 日約 0.02 FLOW、code-poetry は 1 日約 0.18 FLOW。code-poetry は残高が約 0.69 FLOW を下回ると失敗する。
